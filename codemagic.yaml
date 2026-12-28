@@ -28,7 +28,7 @@ workflows:
         script: xcode-project use-profiles
 
       - name: Build iPhone app
-        script: xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
+        script: xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App --archive-xcargs "CURRENT_PROJECT_VERSION=$BUILD_NUMBER"
 
     artifacts:
       - build/ios/ipa/*.ipa
