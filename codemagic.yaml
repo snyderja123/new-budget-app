@@ -18,7 +18,7 @@ workflows:
         script: npm ci
 
       - name: Sync iPhone project
-                script: |
+        script: |
           set -e
           mkdir -p www
           cp index.html www/
