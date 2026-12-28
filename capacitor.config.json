@@ -1,5 +1,5 @@
 {
   "appId": "com.snyderja123.budgetapp",
   "appName": "my budget",
-  "www": "."
+    "webDir": "www"
 }
