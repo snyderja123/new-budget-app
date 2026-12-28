@@ -626,6 +626,17 @@ render();
 
 </script>
 
+<style>
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;top:env(safe-area-inset-top)}
+.tab{padding:9px 2px;font-size:13px}
+body{padding-bottom:env(safe-area-inset-bottom)}
+input,select{font-size:16px;min-width:0}
+input[type=date]{-webkit-appearance:none;min-height:44px}
+</style>
+<script>
+document.querySelectorAll('meta[name=viewport]').forEach(m=>m.content='width=device-width, initial-scale=1, viewport-fit=cover');
+</script>
+
 </body>
 
 </html>
