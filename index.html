@@ -4,6 +4,17 @@
 
 <html lang="en">
 
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  html, body { max-width: 100%; overflow-x: hidden; }
+  body { padding-top: env(safe-area-inset-top) !important; }
+  body::before {
+    content: ""; position: fixed; top: 0; left: 0; right: 0;
+    height: env(safe-area-inset-top);
+    background: #0b1120; z-index: 9999;
+  }
+</style>
+
 <head>
 
 <meta charset="UTF-8">
