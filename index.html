@@ -487,6 +487,7 @@ html body header h1{display:table;margin:0 auto;padding:4px 10px;font:italic 600
 </div>
 
 <p class="small">Bank sign-in happens with Plaid. Your bank data is saved on this phone.</p>
+<p class="small" id="cloudMsg">iCloud save is not on in this version.</p>
 
 </div>
 
@@ -523,7 +524,7 @@ let data={startingChecking:0,startingSavings:0,transactions:[],bills:[],paycheck
 
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s)data={...data,...s}}catch(e){}}
 
-function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function save(){localStorage.setItem(KEY,JSON.stringify(data));pushData();render()}
 
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
@@ -693,7 +694,7 @@ catch(err){alert('Backup file could not be read.')}e.target.value='';
 
 });
 
-function resetData(){if(confirm('Delete ALL budget data? This cannot be undone.')){localStorage.removeItem(KEY);data={startingChecking:0,startingSavings:0,transactions:[],bills:[],paychecks:[],allocations:[],goal:null};render()}}
+function resetData(){if(confirm('Delete ALL budget data? This cannot be undone.')){localStorage.removeItem(KEY);data={startingChecking:0,startingSavings:0,transactions:[],bills:[],paychecks:[],allocations:[],goal:null};pushData();render()}}
 
 // ---- Bank (Plaid through your private server) ----
 const SERVER='https://new-budget-app.onrender.com';
@@ -760,14 +761,14 @@ window.open(j.url,'_blank');
 function finish(){if(!bank.pending)return;work('Checking…',async()=>{
 const j=await api('/finish',{link_token:bank.pending});
 if(!j.banks.length){say("Not finished yet. Finish the sign-in, then tap \"I finished signing in\".");return}
-bank.banks.push(...j.banks);bank.pending='';bankPw.value='';keepBank();await syncAll();
+bank.banks.push(...j.banks);pushBanks();bank.pending='';bankPw.value='';keepBank();await syncAll();
 })}
 bankDone.onclick=finish;
 bankRefresh.onclick=()=>{if(needPassword())return;work('Updating…',syncAll)};
 bankList.onclick=e=>{const i=e.target.dataset.remove;if(i===undefined||!confirm('Disconnect this bank?'))return;work('Disconnecting…',async()=>{
 try{await api('/remove',{box:bank.banks[i].box})}
 catch(err){if(!confirm(err.message+' Remove it from this phone anyway?'))throw err}
-bank.banks.splice(i,1);say('Disconnected.');
+bank.banks.splice(i,1);pushBanks();say('Disconnected.');
 })};
 document.addEventListener('visibilitychange',()=>{
 if(document.hidden)return;
@@ -775,11 +776,35 @@ if(bank.pending)finish();
 else if(bank.banks.length&&Date.now()-(bank.updated||0)>36e5)work('Updating…',syncAll);
 });
 
+// ---- iCloud save ----
+const cloud=()=>window.Capacitor?.Plugins?.ICloud;
+const DAT='myBudgetCloudAt',BAT='myBudgetBanksAt';
+const hasData=d=>!!(d.transactions.length||d.bills.length||d.paychecks.length||d.goal||d.startingChecking||d.startingSavings);
+function cloudWrite(key,obj){cloud()?.set({key,value:JSON.stringify(obj)}).catch(()=>{})}
+async function cloudRead(key){const r=await cloud().get({key});try{return JSON.parse(r.value)}catch(e){return null}}
+function pushData(){const at=Date.now();localStorage.setItem(DAT,at);cloudWrite('data',{at,data})}
+function pushBanks(){const at=Date.now();localStorage.setItem(BAT,at);cloudWrite('banks',{at,banks:bank.banks.map(b=>({name:b.name,box:b.box}))})}
+async function pull(){
+if(!cloud())return;
+try{
+const d=await cloudRead('data');
+if(d&&d.data&&d.at>(+localStorage.getItem(DAT)||0)){data={...data,...d.data};localStorage.setItem(KEY,JSON.stringify(data));localStorage.setItem(DAT,d.at);render()}
+else if(!d&&hasData(data))pushData();
+const b=await cloudRead('banks');
+if(b&&b.banks&&b.at>(+localStorage.getItem(BAT)||0)){bank.banks=b.banks.map(x=>bank.banks.find(y=>y.box===x.box)||x);localStorage.setItem(BAT,b.at);keepBank();drawBank();render()}
+else if(!b&&bank.banks.length)pushBanks();
+cloudMsg.textContent='☁️ Saving to iCloud';
+}catch(e){cloudMsg.textContent="iCloud save isn't working right now."}
+}
+
 load();
 
 txDate.value=today();payDate.value=today();billDue.value=today();
 
 drawBank();render();
+pull();
+try{cloud()?.addListener('changed',pull)}catch(e){}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
 if(bank.banks.length)work('Updating…',syncAll);
 
 </script>

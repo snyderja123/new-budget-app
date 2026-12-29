@@ -24,6 +24,9 @@ workflows:
           cp index.html www/
           npx cap sync ios
 
+      - name: Turn on iCloud
+        script: python3 icloud.py
+
       - name: Configure signing
         script: xcode-project use-profiles
 
